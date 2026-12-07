@@ -12,13 +12,15 @@ jobs:
   release:
     name: Build, Release, and Publish
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Verify tag matches manifest version
-        shell: pwsh
         run: |
           $tagVersion = '${{ github.ref_name }}'.TrimStart('v')
           $manifestVersion = (Import-PowerShellDataFile -Path .\src\MSIPatches.psd1).ModuleVersion
@@ -28,11 +30,9 @@ jobs:
           "VERSION=$manifestVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build, lint, and test
-        shell: pwsh
         run: .\build.ps1 -Bootstrap -Task All
 
       - name: Package release archive and checksum
-        shell: pwsh
         run: |
           $version = $env:VERSION
           $sourceDir = "output\MSIPatches\$version"
@@ -50,10 +50,12 @@ jobs:
             output/MSIPatches-${{ env.VERSION }}.zip.sha256
 
       - name: Publish to PowerShell Gallery
-        if: ${{ secrets.PSGALLERY_API_KEY != '' }}
-        shell: pwsh
         env:
           PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:PSGALLERY_API_KEY)) {
+            Write-Output 'PSGALLERY_API_KEY secret is not configured; skipping PowerShell Gallery publish.'
+            exit 0
+          }
           $modulePath = Resolve-Path "output\MSIPatches\$($env:VERSION)"
           Publish-PSResource -Path $modulePath -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY

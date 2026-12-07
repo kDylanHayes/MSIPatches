@@ -15,45 +15,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: ${{ matrix.shell_name }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            shell: pwsh
-            shell_name: PowerShell 7+
-          - os: windows-latest
-            shell: powershell
-            shell_name: Windows PowerShell 5.1
+  test-pwsh:
+    name: PowerShell 7+ (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Display PowerShell version
-        shell: ${{ matrix.shell }}
         run: $PSVersionTable
 
       - name: Run build, lint, and tests
-        shell: ${{ matrix.shell }}
         run: .\build.ps1 -Bootstrap -Task All
 
       - name: Upload test and coverage artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.shell }}
+          name: test-results-pwsh
           path: |
             output/test-results.xml
             output/coverage.xml
           if-no-files-found: ignore
 
       - name: Upload built module artifact
-        if: matrix.shell == 'pwsh'
         uses: actions/upload-artifact@v4
         with:
           name: MSIPatches-module
           path: output/MSIPatches
+
+  test-windows-powershell:
+    name: Windows PowerShell 5.1 (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Display PowerShell version
+        run: $PSVersionTable
+
+      - name: Run build, lint, and tests
+        run: .\build.ps1 -Bootstrap -Task All
+
+      - name: Upload test and coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-powershell51
+          path: |
+            output/test-results.xml
+            output/coverage.xml
+          if-no-files-found: ignore
