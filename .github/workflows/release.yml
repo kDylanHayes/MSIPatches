@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Release, and Publish
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify tag matches manifest version
+        shell: pwsh
+        run: |
+          $tagVersion = '${{ github.ref_name }}'.TrimStart('v')
+          $manifestVersion = (Import-PowerShellDataFile -Path .\src\MSIPatches.psd1).ModuleVersion
+          if ($tagVersion -ne $manifestVersion) {
+            throw "Git tag version ($tagVersion) does not match MSIPatches.psd1 ModuleVersion ($manifestVersion)."
+          }
+          "VERSION=$manifestVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build, lint, and test
+        shell: pwsh
+        run: .\build.ps1 -Bootstrap -Task All
+
+      - name: Package release archive and checksum
+        shell: pwsh
+        run: |
+          $version = $env:VERSION
+          $sourceDir = "output\MSIPatches\$version"
+          $zipPath = "output\MSIPatches-$version.zip"
+          Compress-Archive -Path "$sourceDir\*" -DestinationPath $zipPath -Force
+          $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
+          "$hash  MSIPatches-$version.zip" | Set-Content -LiteralPath "output\MSIPatches-$version.zip.sha256" -Encoding utf8NoBOM
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            output/MSIPatches-${{ env.VERSION }}.zip
+            output/MSIPatches-${{ env.VERSION }}.zip.sha256
+
+      - name: Publish to PowerShell Gallery
+        if: ${{ secrets.PSGALLERY_API_KEY != '' }}
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          $modulePath = Resolve-Path "output\MSIPatches\$($env:VERSION)"
+          Publish-PSResource -Path $modulePath -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY

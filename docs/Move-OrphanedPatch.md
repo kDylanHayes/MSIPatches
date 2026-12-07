@@ -1,65 +1,54 @@
 ---
 external help file: MSIPatches-help.xml
 Module Name: MSIPatches
-online version:
+online version: https://github.com/kDylanHayes/MSIPatches/blob/master/docs/Move-OrphanedPatch.md
 schema: 2.0.0
 ---
 
 # Move-OrphanedPatch
 
 ## SYNOPSIS
-Moves the orphaned patches to a specified backup location.
+Safely moves orphaned `.msp` patch files to a backup directory with SHA-256 manifest tracking.
 
 ## SYNTAX
 
-```
-Move-OrphanedPatch [-item] <FileInfo> [-Destination] <String> [-WhatIf] [-Confirm] [<CommonParameters>]
+```powershell
+Move-OrphanedPatch -Item <FileInfo> [-Destination] <String> [-Force] [-SkipManifest] [-PassThru] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-This function receives the \[System.IO.FileInfo\] objects through the pipeline from Get-OrphanedPatch.
-It will move each object to a specified backup location.
-The location can be created if it doesn't exist.
+Accepts `[System.IO.FileInfo]` objects via the pipeline (typically from `Get-OrphanedPatch`) and moves each `.msp` file to the specified backup directory.
+
+Automatically creates the destination directory when missing, honors `-WhatIf` and `-Confirm`, protects against overwriting existing backup files or moving non-`.msp` files unless `-Force` is specified, and records SHA-256 hashes in `msipatches-manifest.json` so `Restore-OrphanedPatch` can verify integrity before restoring.
 
 ## EXAMPLES
 
-### EXAMPLE 1
-```
-Move-OrphanedPatch -Item <string> -Destination <string>
-```
-
-Don't use this unless you have identified one patch to move.
-To move all use the below command.
-
-### EXAMPLE 2
-```
-Get-OrphanedPatch | Move-OrphanedPatch -Destination <String>
+### Example 1: Move all orphaned patches to a backup folder
+```powershell
+Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup
 ```
 
-This will move the orphaned patches to a different location so they can be restored to "C:\Windows\Installer"
-directory if needed.
-Supports the "-Whatif" and "Verbose" paramters.
+Moves all orphaned `.msp` files to `D:\MspBackup` and writes `msipatches-manifest.json`.
+
+### Example 2: Dry-run preview
+```powershell
+Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup -WhatIf
+```
+
+Previews which files would be moved without modifying the filesystem.
+
+### Example 3: Move with structured output
+```powershell
+Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup -PassThru
+```
+
+Moves orphaned patches and outputs `MSIPatches.MoveResult` objects.
 
 ## PARAMETERS
 
-### -item
-Single patch you would like to move.
-
-```yaml
-Type: FileInfo
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: 1
-Default value: None
-Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
 ### -Destination
-Location of where you want to move the orphaned patches to.
-If it doesn't exist it will be created.
+Backup directory path where orphaned `.msp` files will be moved. Created automatically if it does not exist.
 
 ```yaml
 Type: String
@@ -67,29 +56,74 @@ Parameter Sets: (All)
 Aliases:
 
 Required: True
-Position: 2
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WhatIf
-Performs a demonstation of what patches will be moved without moving them.
+### -Force
+Overwrites existing files in the destination directory and permits moving non-`.msp` files when explicitly passed.
 
 ```yaml
 Type: SwitchParameter
 Parameter Sets: (All)
-Aliases: wi
+Aliases:
 
 Required: False
 Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Item
+The `.msp` file to move. Accepts pipeline input by value or property name (`FullName`, `Path`, `LiteralPath`).
+
+```yaml
+Type: FileInfo
+Parameter Sets: (All)
+Aliases: FullName, Path, LiteralPath
+
+Required: True
+Position: Named
 Default value: None
+Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: False
+```
+
+### -PassThru
+Outputs a structured `MSIPatches.MoveResult` object for each moved patch.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipManifest
+Skips computing SHA-256 hashes and updating `msipatches-manifest.json`.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -Confirm
-Confirm the action.
+Prompts you for confirmation before running the cmdlet.
 
 ```yaml
 Type: SwitchParameter
@@ -98,21 +132,42 @@ Aliases: cf
 
 Required: False
 Position: Named
-Default value: None
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WhatIf
+Shows what would happen if the cmdlet runs. The cmdlet is not run.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: wi
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### CommonParameters
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable.
-For more information, see about_CommonParameters (http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: `-Debug`, `-ErrorAction`, `-ErrorVariable`, `-InformationAction`, `-InformationVariable`, `-OutVariable`, `-OutBuffer`, `-PipelineVariable`, `-Verbose`, `-WarningAction`, and `-WarningVariable`.
 
 ## INPUTS
 
+### System.IO.FileInfo
+
 ## OUTPUTS
 
+### MSIPatches.MoveResult
+
 ## NOTES
-Author: Mark Kerry
-Date:   08/01/2018
+Requires Windows and an elevated (Administrator) PowerShell session. Compatible with PowerShell 7.4+ (Core) and Windows PowerShell 5.1 (Desktop).
 
 ## RELATED LINKS
+
+[Get-MsiPatch](Get-MsiPatch.md)
+[Get-OrphanedPatch](Get-OrphanedPatch.md)
+[Restore-OrphanedPatch](Restore-OrphanedPatch.md)

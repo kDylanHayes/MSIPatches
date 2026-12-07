@@ -1,62 +1,82 @@
 ---
 external help file: MSIPatches-help.xml
 Module Name: MSIPatches
-online version:
+online version: https://github.com/kDylanHayes/MSIPatches/blob/master/docs/Get-MsiPatch.md
 schema: 2.0.0
 ---
 
 # Get-MsiPatch
 
 ## SYNOPSIS
-Scans the "C:\Windows\Installer" directory for all installed and orpaned msp files.
+Audits the Windows Installer cache and summarizes installed versus orphaned `.msp` patch files.
 
 ## SYNTAX
 
-```
-Get-MsiPatch [<CommonParameters>]
+```powershell
+Get-MsiPatch [-IncludeSuperseded] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Office installations can leave behind a large amount of orphaned patches which can take up many GBs of disk space.
-Using the "Get-MSIPatchInfo" cmdlet from the "MSI" module we can determine which msp files are currently installed.
-From there we can calculate the amount and size of the orpaned msp files.
+Scans `%SystemRoot%\Installer` in a single pass and compares each `.msp` file against patches registered with Windows Installer via the native `msi.dll` Win32 API (`MsiEnumPatchesExW` and `MsiGetPatchInfoExW`) across all install contexts and users.
+
+By default, all registered patch states (`Applied`, `Superseded`, and `Obsolete`) plus Windows Installer `UserData\*\Patches\*` registry references are treated as registered to maximize safety. Pass `-IncludeSuperseded` to classify superseded and obsolete patches as orphaned/reclaimable.
 
 ## EXAMPLES
 
-### EXAMPLE 1
-```
+### Example 1: Display patch summary
+```powershell
 Get-MsiPatch
 ```
 
-This will display a PsCustomObject of all msp files and size, which are installed and size, and which are 
-orpaned and their total size.
+Displays a summary of total, installed, and orphaned `.msp` patches and their sizes.
 
-### EXAMPLE 2
-```
-Get-MsiPatch -Verbose
-```
-
-Same as above only verbose information is displayed for each msp detailing whether they are installed or orphaned.
-
-### EXAMPLE 3
-```
-Get-MsiPatch | FT
+### Example 2: Display compact table output
+```powershell
+Get-MsiPatch | Format-Table
 ```
 
-Simply changes the format to a table view of the object.
+Displays the summary in a table layout.
+
+### Example 3: Export exact byte metrics as JSON
+```powershell
+Get-MsiPatch -IncludeSuperseded | ConvertTo-Json
+```
+
+Outputs the `MSIPatches.Summary` object including exact byte counts for telemetry or remediation scripts.
 
 ## PARAMETERS
 
+### -IncludeSuperseded
+When specified, only actively `Applied` patches are treated as installed; `Superseded` and `Obsolete` patches are included in the orphaned count and size.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable.
-For more information, see about_CommonParameters (http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: `-Debug`, `-ErrorAction`, `-ErrorVariable`, `-InformationAction`, `-InformationVariable`, `-OutVariable`, `-OutBuffer`, `-PipelineVariable`, `-Verbose`, `-WarningAction`, and `-WarningVariable`.
 
 ## INPUTS
 
+### None
+
 ## OUTPUTS
 
+### MSIPatches.Summary
+
 ## NOTES
-Author: Mark Kerry
-Date:   08/01/2018
+Requires Windows and an elevated (Administrator) PowerShell session. Compatible with PowerShell 7.4+ (Core) and Windows PowerShell 5.1 (Desktop).
 
 ## RELATED LINKS
+
+[Get-OrphanedPatch](Get-OrphanedPatch.md)
+[Move-OrphanedPatch](Move-OrphanedPatch.md)
+[Restore-OrphanedPatch](Restore-OrphanedPatch.md)

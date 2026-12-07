@@ -1,0 +1,64 @@
+TOPIC
+    about_MSIPatches
+
+SHORT DESCRIPTION
+    Safely audit, detect, back up, and restore orphaned Windows Installer (.msp)
+    patch files from %SystemRoot%\Installer using PowerShell 7.4+ or Windows PowerShell 5.1.
+
+LONG DESCRIPTION
+    Over time, Windows Installer caches (.msp patch files stored in %SystemRoot%\Installer)
+    can grow to tens of gigabytes as applications such as Microsoft Office, SQL Server, and
+    Visual Studio receive updates. When patches become unregistered or orphaned, they remain
+    on disk consuming space.
+
+    MSIPatches v2.0 queries the native Windows Installer Win32 API (msi.dll: MsiEnumPatchesExW
+    and MsiGetPatchInfoExW) across all installation contexts and users—requiring zero external
+    modules—and cross-checks the Windows Installer UserData registry keys to ensure active or
+    referenced patches are never misclassified as orphaned.
+
+    When moving orphaned patches to a backup directory, MSIPatches writes a JSON manifest
+    (msipatches-manifest.json) containing SHA-256 hashes, timestamps, and original paths.
+    Restore-OrphanedPatch verifies those hashes before restoring files back into
+    %SystemRoot%\Installer.
+
+COMMANDS
+    Get-MsiPatch
+        Audits the Windows Installer cache and outputs an MSIPatches.Summary object containing
+        counts, formatted sizes, and exact byte sizes for total, installed, and orphaned patches.
+
+    Get-OrphanedPatch
+        Streams [System.IO.FileInfo] objects for orphaned .msp files suitable for piping to
+        Move-OrphanedPatch, Measure-Object, or Remove-Item.
+
+    Move-OrphanedPatch
+        Moves orphaned .msp patches to a backup directory with full -WhatIf / -Confirm support,
+        collision protection, and SHA-256 manifest recording.
+
+    Restore-OrphanedPatch
+        Restores backed up .msp files to %SystemRoot%\Installer with SHA-256 integrity
+        verification and collision protection.
+
+REQUIREMENTS
+    - Windows operating system
+    - PowerShell 7.4+ (Core) or Windows PowerShell 5.1 (Desktop)
+    - Elevated (Administrator) PowerShell session
+
+EXAMPLES
+    # Inspect current Windows Installer patch usage
+    Get-MsiPatch
+
+    # Preview moving orphaned patches to a backup folder
+    Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup -WhatIf
+
+    # Move orphaned patches with manifest verification and structured output
+    Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup -PassThru
+
+    # Restore backed up patches with automatic SHA-256 verification
+    Restore-OrphanedPatch -BackupLocation D:\MspBackup -PassThru
+
+SEE ALSO
+    Get-MsiPatch
+    Get-OrphanedPatch
+    Move-OrphanedPatch
+    Restore-OrphanedPatch
+    https://github.com/kDylanHayes/MSIPatches

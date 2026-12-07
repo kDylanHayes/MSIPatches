@@ -1,0 +1,11 @@
+output/
+.tools/
+*.nupkg
+*.zip
+*.sha256
+TestResults/
+coverage.xml
+test-results.xml
+.vscode/
+.DS_Store
+Thumbs.db
