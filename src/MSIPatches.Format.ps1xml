@@ -15,6 +15,10 @@
                 <PropertyName>InstallerPath</PropertyName>
               </ListItem>
               <ListItem>
+                <Label>FileType</Label>
+                <PropertyName>FileType</PropertyName>
+              </ListItem>
+              <ListItem>
                 <Label>TotalPatchCount</Label>
                 <PropertyName>TotalPatchCount</PropertyName>
               </ListItem>
@@ -37,6 +41,22 @@
               <ListItem>
                 <Label>OrphanedPatchSize</Label>
                 <PropertyName>OrphanedPatchSize</PropertyName>
+              </ListItem>
+              <ListItem>
+                <Label>OrphanedMspCount</Label>
+                <PropertyName>OrphanedMspCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <Label>OrphanedMspSize</Label>
+                <PropertyName>OrphanedMspSize</PropertyName>
+              </ListItem>
+              <ListItem>
+                <Label>OrphanedMsiCount</Label>
+                <PropertyName>OrphanedMsiCount</PropertyName>
+              </ListItem>
+              <ListItem>
+                <Label>OrphanedMsiSize</Label>
+                <PropertyName>OrphanedMsiSize</PropertyName>
               </ListItem>
               <ListItem>
                 <Label>IncludeSuperseded</Label>

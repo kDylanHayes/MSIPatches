@@ -3,7 +3,7 @@
     RootModule           = 'MSIPatches.psm1'
 
     # Version number of this module.
-    ModuleVersion        = '2.0.0'
+    ModuleVersion        = '2.1.0'
 
     # Supported PSEditions
     CompatiblePSEditions = @('Core', 'Desktop')
@@ -21,7 +21,7 @@
     Copyright            = '(c) 2018-2027 Mark Kerry and contributors. MIT License.'
 
     # Description of the functionality provided by this module
-    Description          = 'Safely audit, detect, back up, and restore orphaned Windows Installer (.msp) patches using native msi.dll APIs with SHA-256 manifest verification.'
+    Description          = 'Safely audit, detect, back up, and restore orphaned Windows Installer (.msp and .msi) cache files using native msi.dll APIs with SHA-256 manifest verification.'
 
     # Minimum version of the PowerShell engine required by this module
     PowerShellVersion    = '5.1'
@@ -62,7 +62,7 @@
             )
             LicenseUri   = 'https://github.com/kDylanHayes/MSIPatches/blob/master/LICENSE'
             ProjectUri   = 'https://github.com/kDylanHayes/MSIPatches'
-            ReleaseNotes = 'v2.0.0: Native msi.dll P/Invoke engine (zero external dependencies), PowerShell 7.4+ and 5.1 dual support, case-insensitive O(N) scanning, structured objects with Format.ps1xml views, and SHA-256 JSON backup/restore manifests.'
+            ReleaseNotes = 'v2.1.0: Added orphaned .msi product package coverage via native MsiEnumProductsExW/MsiGetProductInfoExW and UserData product registry cross-checks (covering Chrome, Edge, Adobe Acrobat, and other MSI apps by default), -FileType filtering (All/Msp/Msi), and .msp/.msi summary breakdowns.'
         }
     }
 }

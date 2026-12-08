@@ -1,29 +1,29 @@
 function Move-OrphanedPatch {
     <#
     .SYNOPSIS
-        Safely moves orphaned .msp patch files to a backup directory with SHA-256 manifest tracking.
+        Safely moves orphaned .msp and .msi installer cache files to a backup directory with SHA-256 manifest tracking.
     .DESCRIPTION
         Accepts [System.IO.FileInfo] objects (typically from Get-OrphanedPatch) via the pipeline and moves
-        each .msp file to the specified backup directory.
+        each .msp or .msi file to the specified backup directory.
 
         Unlike interactive scripts, Move-OrphanedPatch is fully automation-safe: it honors -WhatIf and
         -Confirm via ShouldProcess, avoids overwriting existing backup files unless -Force is specified,
         and maintains a JSON manifest (msipatches-manifest.json) with SHA-256 hashes so Restore-OrphanedPatch
         can verify file integrity before restoring.
     .PARAMETER Item
-        The .msp file to move. Accepts pipeline input by value or property name (FullName, Path, LiteralPath).
+        The .msp or .msi file to move. Accepts pipeline input by value or property name (FullName, Path, LiteralPath).
     .PARAMETER Destination
-        Backup directory path where orphaned .msp files will be moved. Created automatically if missing.
+        Backup directory path where orphaned .msp and .msi files will be moved. Created automatically if missing.
     .PARAMETER Force
-        Allows overwriting existing files in the destination directory and moving non-.msp files if explicitly passed.
+        Allows overwriting existing files in the destination directory and moving unsupported file extensions if explicitly passed.
     .PARAMETER SkipManifest
         Skips computing SHA-256 hashes and writing msipatches-manifest.json in the destination directory.
     .PARAMETER PassThru
-        Outputs a structured MSIPatches.MoveResult object for each moved patch.
+        Outputs a structured MSIPatches.MoveResult object for each moved file.
     .EXAMPLE
         Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup
 
-        Moves all orphaned .msp patches to D:\MspBackup and writes a SHA-256 backup manifest.
+        Moves all orphaned .msp and .msi files to D:\MspBackup and writes a SHA-256 backup manifest.
     .EXAMPLE
         Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup -WhatIf
 
@@ -112,9 +112,9 @@ function Move-OrphanedPatch {
             return
         }
 
-        if ((-not $Force) -and (-not [string]::Equals($Item.Extension, '.msp', [System.StringComparison]::OrdinalIgnoreCase))) {
+        if ((-not $Force) -and (-not (Test-SupportedInstallerFile -Extension $Item.Extension -FileType 'All'))) {
             $invalidExtEx = [System.ArgumentException]::new(
-                "Refusing to move non-.msp file '$sourcePath'. Specify -Force to override.",
+                "Refusing to move unsupported file '$sourcePath' (expected .msp or .msi). Specify -Force to override.",
                 'Item'
             )
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -143,7 +143,7 @@ function Move-OrphanedPatch {
             return
         }
 
-        if ($PSCmdlet.ShouldProcess($sourcePath, "Move orphaned patch to '$targetPath'")) {
+        if ($PSCmdlet.ShouldProcess($sourcePath, "Move orphaned installer file to '$targetPath'")) {
             try {
                 $sizeBytes = (Get-Item -LiteralPath $sourcePath -Force -ErrorAction Stop).Length
                 $sha256 = $null

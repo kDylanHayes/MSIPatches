@@ -22,9 +22,9 @@ Describe 'Restore-OrphanedPatch' {
         Mock -ModuleName 'MSIPatches' Get-InstallerDirectory { return $script:FakeInstaller }
     }
 
-    It 'Verifies SHA-256 hashes, restores patches, updates the manifest, and supports -PassThru' {
+    It 'Verifies SHA-256 hashes, restores .msp and .msi files, updates the manifest, and supports -PassThru' {
         $p1 = Join-Path $script:FakeInstaller 'restore1.msp'
-        $p2 = Join-Path $script:FakeInstaller 'restore2.msp'
+        $p2 = Join-Path $script:FakeInstaller 'restore2.msi'
         [System.IO.File]::WriteAllText($p1, 'alpha')
         [System.IO.File]::WriteAllText($p2, 'beta')
 
@@ -40,6 +40,21 @@ Describe 'Restore-OrphanedPatch' {
 
         $manifest = Get-Content -LiteralPath (Join-Path $script:BackupDir 'msipatches-manifest.json') -Raw | ConvertFrom-Json
         $manifest.entryCount | Should -Be 0
+    }
+
+    It 'Supports restoring only .msi or only .msp files via -FileType' {
+        $p1 = Join-Path $script:FakeInstaller 'acrobat.msp'
+        $p2 = Join-Path $script:FakeInstaller 'chrome.msi'
+        [System.IO.File]::WriteAllText($p1, 'acrobat-patch')
+        [System.IO.File]::WriteAllText($p2, 'chrome-pkg')
+
+        Get-Item -LiteralPath $p1, $p2 | Move-OrphanedPatch -Destination $script:BackupDir
+
+        Restore-OrphanedPatch -BackupLocation $script:BackupDir -FileType Msi
+
+        Test-Path -LiteralPath $p2 | Should -BeTrue
+        Test-Path -LiteralPath $p1 | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $script:BackupDir 'acrobat.msp') | Should -BeTrue
     }
 
     It 'Refuses to restore a tampered or corrupted backup file when SHA-256 verification fails' {

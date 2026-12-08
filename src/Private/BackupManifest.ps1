@@ -90,7 +90,7 @@ function Write-BackupManifest {
 
     $payload = [ordered]@{
         schemaVersion = 1
-        moduleVersion = '2.0.0'
+        moduleVersion = '2.1.0'
         computerName  = $env:COMPUTERNAME
         installerPath = $InstallerPath
         updatedAtUtc  = [System.DateTime]::UtcNow.ToString('o')

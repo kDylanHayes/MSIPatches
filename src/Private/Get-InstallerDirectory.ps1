@@ -23,18 +23,66 @@ function Get-InstallerDirectory {
     return $installerPath
 }
 
+function Test-SupportedInstallerFile {
+    <#
+    .SYNOPSIS
+        Returns $true when the file extension matches the requested Windows Installer file type (.msp and/or .msi).
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Extension,
+
+        [ValidateSet('All', 'Msp', 'Msi')]
+        [string]$FileType = 'All'
+    )
+
+    switch ($FileType) {
+        'Msp' {
+            return [string]::Equals($Extension, '.msp', [System.StringComparison]::OrdinalIgnoreCase)
+        }
+        'Msi' {
+            return [string]::Equals($Extension, '.msi', [System.StringComparison]::OrdinalIgnoreCase)
+        }
+        default {
+            return (
+                [string]::Equals($Extension, '.msp', [System.StringComparison]::OrdinalIgnoreCase) -or
+                [string]::Equals($Extension, '.msi', [System.StringComparison]::OrdinalIgnoreCase)
+            )
+        }
+    }
+}
+
 function Get-InstallerPatchFile {
     <#
     .SYNOPSIS
-        Enumerates all .msp files in the Windows Installer cache in a single pass, including hidden/system files.
+        Enumerates .msp and/or .msi files in the Windows Installer cache in a single pass, including hidden/system files.
     #>
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo[]])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
-        [string]$InstallerPath
+        [string]$InstallerPath,
+
+        [ValidateSet('All', 'Msp', 'Msi')]
+        [string]$FileType = 'All'
     )
 
-    return @(Get-ChildItem -LiteralPath $InstallerPath -Filter '*.msp' -File -Force -ErrorAction Stop)
+    switch ($FileType) {
+        'Msp' {
+            return @(Get-ChildItem -LiteralPath $InstallerPath -Filter '*.msp' -File -Force -ErrorAction Stop)
+        }
+        'Msi' {
+            return @(Get-ChildItem -LiteralPath $InstallerPath -Filter '*.msi' -File -Force -ErrorAction Stop)
+        }
+        default {
+            return @(
+                Get-ChildItem -LiteralPath $InstallerPath -File -Force -ErrorAction Stop |
+                    Where-Object { Test-SupportedInstallerFile -Extension $_.Extension -FileType 'All' }
+            )
+        }
+    }
 }

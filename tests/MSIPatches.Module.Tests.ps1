@@ -16,7 +16,7 @@ Describe 'MSIPatches Module Structure and Manifest' {
     It 'Passes Test-ModuleManifest validation' {
         $manifest = Test-ModuleManifest -Path $script:ManifestPath -ErrorAction Stop
         $manifest | Should -Not -BeNullOrEmpty
-        $manifest.Version | Should -Be ([version]'2.0.0')
+        $manifest.Version | Should -Be ([version]'2.1.0')
         $manifest.GUID | Should -Be ([guid]'9032af8d-9799-4820-8504-709942f09862')
     }
 

@@ -8,7 +8,7 @@ schema: 2.0.0
 # Move-OrphanedPatch
 
 ## SYNOPSIS
-Safely moves orphaned `.msp` patch files to a backup directory with SHA-256 manifest tracking.
+Safely moves orphaned `.msp` and `.msi` installer cache files to a backup directory with SHA-256 manifest tracking.
 
 ## SYNTAX
 
@@ -18,18 +18,18 @@ Move-OrphanedPatch -Item <FileInfo> [-Destination] <String> [-Force] [-SkipManif
 ```
 
 ## DESCRIPTION
-Accepts `[System.IO.FileInfo]` objects via the pipeline (typically from `Get-OrphanedPatch`) and moves each `.msp` file to the specified backup directory.
+Accepts `[System.IO.FileInfo]` objects via the pipeline (typically from `Get-OrphanedPatch`) and moves each `.msp` or `.msi` file to the specified backup directory.
 
-Automatically creates the destination directory when missing, honors `-WhatIf` and `-Confirm`, protects against overwriting existing backup files or moving non-`.msp` files unless `-Force` is specified, and records SHA-256 hashes in `msipatches-manifest.json` so `Restore-OrphanedPatch` can verify integrity before restoring.
+Automatically creates the destination directory when missing, honors `-WhatIf` and `-Confirm`, protects against overwriting existing backup files or moving unsupported file extensions (anything other than `.msp` or `.msi`) unless `-Force` is specified, and records SHA-256 hashes in `msipatches-manifest.json` so `Restore-OrphanedPatch` can verify integrity before restoring.
 
 ## EXAMPLES
 
-### Example 1: Move all orphaned patches to a backup folder
+### Example 1: Move all orphaned `.msp` and `.msi` files to a backup folder
 ```powershell
 Get-OrphanedPatch | Move-OrphanedPatch -Destination D:\MspBackup
 ```
 
-Moves all orphaned `.msp` files to `D:\MspBackup` and writes `msipatches-manifest.json`.
+Moves all orphaned `.msp` and `.msi` files to `D:\MspBackup` and writes `msipatches-manifest.json`.
 
 ### Example 2: Dry-run preview
 ```powershell
@@ -48,7 +48,7 @@ Moves orphaned patches and outputs `MSIPatches.MoveResult` objects.
 ## PARAMETERS
 
 ### -Destination
-Backup directory path where orphaned `.msp` files will be moved. Created automatically if it does not exist.
+Backup directory path where orphaned `.msp` and `.msi` files will be moved. Created automatically if it does not exist.
 
 ```yaml
 Type: String
@@ -63,7 +63,7 @@ Accept wildcard characters: False
 ```
 
 ### -Force
-Overwrites existing files in the destination directory and permits moving non-`.msp` files when explicitly passed.
+Overwrites existing files in the destination directory and permits moving unsupported file extensions when explicitly passed.
 
 ```yaml
 Type: SwitchParameter
@@ -78,7 +78,7 @@ Accept wildcard characters: False
 ```
 
 ### -Item
-The `.msp` file to move. Accepts pipeline input by value or property name (`FullName`, `Path`, `LiteralPath`).
+The `.msp` or `.msi` file to move. Accepts pipeline input by value or property name (`FullName`, `Path`, `LiteralPath`).
 
 ```yaml
 Type: FileInfo

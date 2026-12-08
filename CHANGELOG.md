@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-08
+
+### Added
+- Native Win32 `msi.dll` product enumeration (`MsiEnumProductsExW` and `MsiGetProductInfoExW`) across all install contexts (`Machine`, `UserManaged`, `UserUnmanaged`) and all users (`s-1-1-0`) to detect orphaned `.msi` product packages alongside `.msp` patches (covering apps such as Google Chrome, Microsoft Edge, Adobe Acrobat, and other MSI-based deployments).
+- Registry safety-net cross-check against `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\*\Products\*\InstallProperties` (`LocalPackage`) so active `.msi` packages are never falsely flagged as orphaned.
+- `-FileType` parameter (`All`, `Msp`, `Msi`; default `All`) on `Get-MsiPatch`, `Get-OrphanedPatch`, and `Restore-OrphanedPatch`.
+- Per-type `.msp` and `.msi` breakdown properties (`TotalMsp*`, `InstalledMsp*`, `OrphanedMsp*`, `TotalMsi*`, `InstalledMsi*`, `OrphanedMsi*`, and `FileType`) on `MSIPatches.Summary` and updated `MSIPatches.Summary.List` formatting view.
+
+### Changed
+- `Get-MsiPatch` and `Get-OrphanedPatch` now audit both `.msp` and `.msi` files in `%SystemRoot%\Installer` by default.
+- `Move-OrphanedPatch` now permits both `.msp` and `.msi` files without requiring `-Force`, while continuing to block unrelated file extensions by default.
+- `Restore-OrphanedPatch` now restores both `.msp` and `.msi` files with SHA-256 manifest verification by default.
+
 ## [2.0.0] - 2026-12-07
 
 ### Added

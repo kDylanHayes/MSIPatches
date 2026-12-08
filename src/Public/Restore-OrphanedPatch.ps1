@@ -1,32 +1,35 @@
 function Restore-OrphanedPatch {
     <#
     .SYNOPSIS
-        Restores previously backed up .msp patch files back to the Windows Installer cache.
+        Restores previously backed up .msp and .msi files back to the Windows Installer cache.
     .DESCRIPTION
-        Moves backed up .msp files from the specified backup directory back into $env:SystemRoot\Installer.
+        Moves backed up .msp and .msi files from the specified backup directory back into $env:SystemRoot\Installer.
 
         When msipatches-manifest.json is present in the backup directory, each file's SHA-256 hash is
         verified before restoration to guard against corruption or tampering (unless -SkipHashVerification
         is specified). Existing files in the Windows Installer directory are never overwritten unless -Force
         is provided.
     .PARAMETER BackupLocation
-        Directory containing the backed up .msp patch files.
+        Directory containing the backed up .msp and/or .msi files.
+    .PARAMETER FileType
+        Controls which backed up file types are restored: All (.msp and .msi, default),
+        Msp (.msp patches only), or Msi (.msi packages only).
     .PARAMETER FileName
-        Optional filename filter(s) (supports wildcards) to restore only specific .msp file(s).
+        Optional filename filter(s) (supports wildcards) to restore only specific .msp or .msi file(s).
     .PARAMETER Force
-        Overwrites existing .msp files in the Windows Installer directory if a file with the same name exists.
+        Overwrites existing files in the Windows Installer directory if a file with the same name exists.
     .PARAMETER SkipHashVerification
         Skips SHA-256 hash verification against msipatches-manifest.json before restoring.
     .PARAMETER PassThru
-        Outputs a structured MSIPatches.RestoreResult object for each restored patch.
+        Outputs a structured MSIPatches.RestoreResult object for each restored file.
     .EXAMPLE
         Restore-OrphanedPatch -BackupLocation D:\MspBackup
 
-        Verifies SHA-256 hashes (if a manifest exists) and restores all .msp files from D:\MspBackup.
+        Verifies SHA-256 hashes (if a manifest exists) and restores all .msp and .msi files from D:\MspBackup.
     .EXAMPLE
-        Restore-OrphanedPatch -BackupLocation D:\MspBackup -WhatIf
+        Restore-OrphanedPatch -BackupLocation D:\MspBackup -FileType Msi -WhatIf
 
-        Previews which backed up patches would be restored without modifying any files.
+        Previews restoring only backed up .msi files without modifying the filesystem.
     .EXAMPLE
         Restore-OrphanedPatch -BackupLocation D:\MspBackup -FileName '1a2b3c.msp' -PassThru
 
@@ -44,6 +47,9 @@ function Restore-OrphanedPatch {
         [ValidateNotNullOrEmpty()]
         [Alias('Path', 'LiteralPath')]
         [string]$BackupLocation,
+
+        [ValidateSet('All', 'Msp', 'Msi')]
+        [string]$FileType = 'All',
 
         [ValidateNotNullOrEmpty()]
         [string[]]$FileName,
@@ -73,7 +79,7 @@ function Restore-OrphanedPatch {
     }
 
     $resolvedBackup = (Resolve-Path -LiteralPath $BackupLocation -ErrorAction Stop).ProviderPath
-    $backupFiles = @(Get-ChildItem -LiteralPath $resolvedBackup -Filter '*.msp' -File -Force -ErrorAction Stop)
+    $backupFiles = @(Get-InstallerPatchFile -InstallerPath $resolvedBackup -FileType $FileType)
 
     if ($PSBoundParameters.ContainsKey('FileName')) {
         $backupFiles = @(foreach ($file in $backupFiles) {
@@ -91,7 +97,7 @@ function Restore-OrphanedPatch {
     }
 
     if ($backupFiles.Count -eq 0) {
-        Write-Warning "No matching .msp patch files were found in '$resolvedBackup'."
+        Write-Warning "No matching .msp or .msi installer files were found in '$resolvedBackup'."
         return
     }
 
@@ -154,7 +160,7 @@ function Restore-OrphanedPatch {
             continue
         }
 
-        if ($PSCmdlet.ShouldProcess($file.FullName, "Restore patch to '$targetPath'")) {
+        if ($PSCmdlet.ShouldProcess($file.FullName, "Restore installer file to '$targetPath'")) {
             try {
                 $sizeBytes = $file.Length
                 Move-Item -LiteralPath $file.FullName -Destination $targetPath -Force:$Force -ErrorAction Stop

@@ -8,35 +8,35 @@ schema: 2.0.0
 # Restore-OrphanedPatch
 
 ## SYNOPSIS
-Restores previously backed up `.msp` patch files back to the Windows Installer cache.
+Restores previously backed up `.msp` and `.msi` files back to the Windows Installer cache.
 
 ## SYNTAX
 
 ```powershell
-Restore-OrphanedPatch [-BackupLocation] <String> [-FileName <String[]>] [-Force] [-SkipHashVerification]
- [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Restore-OrphanedPatch [-BackupLocation] <String> [-FileType <String>] [-FileName <String[]>] [-Force]
+ [-SkipHashVerification] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Moves backed up `.msp` files from the specified backup directory back into `%SystemRoot%\Installer`.
+Moves backed up `.msp` and `.msi` files from the specified backup directory back into `%SystemRoot%\Installer`.
 
 When `msipatches-manifest.json` is present in the backup directory, each file's SHA-256 hash is verified prior to restoration to detect corruption or tampering (unless `-SkipHashVerification` is passed). Existing files in `%SystemRoot%\Installer` are not overwritten unless `-Force` is specified.
 
 ## EXAMPLES
 
-### Example 1: Restore all backed up patches
+### Example 1: Restore all backed up `.msp` and `.msi` files
 ```powershell
 Restore-OrphanedPatch -BackupLocation D:\MspBackup
 ```
 
-Verifies SHA-256 hashes (when a manifest exists) and moves all `.msp` files back into `%SystemRoot%\Installer`.
+Verifies SHA-256 hashes (when a manifest exists) and moves all `.msp` and `.msi` files back into `%SystemRoot%\Installer`.
 
-### Example 2: Restore specific patches with wildcard filter
+### Example 2: Restore only `.msi` files with wildcard filter
 ```powershell
-Restore-OrphanedPatch -BackupLocation D:\MspBackup -FileName '1a2b*.msp' -PassThru
+Restore-OrphanedPatch -BackupLocation D:\MspBackup -FileType Msi -PassThru
 ```
 
-Restores matching `.msp` files and returns `MSIPatches.RestoreResult` records.
+Restores backed up `.msi` files and returns `MSIPatches.RestoreResult` records.
 
 ### Example 3: Preview restoration without moving files
 ```powershell
@@ -48,7 +48,7 @@ Shows which files would be restored without modifying the filesystem.
 ## PARAMETERS
 
 ### -BackupLocation
-Directory containing the backed up `.msp` patch files.
+Directory containing the backed up `.msp` and/or `.msi` files.
 
 ```yaml
 Type: String
@@ -62,8 +62,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -FileType
+Controls which backed up file types are restored: `All` (`.msp` and `.msi`, default), `Msp` (`.msp` patches only), or `Msi` (`.msi` packages only).
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Accepted values: All, Msp, Msi
+
+Required: False
+Position: Named
+Default value: All
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -FileName
-Optional filename filter(s) (supporting wildcards) to restore only specific `.msp` files.
+Optional filename filter(s) (supporting wildcards) to restore only specific `.msp` or `.msi` files.
 
 ```yaml
 Type: String[]
@@ -78,7 +94,7 @@ Accept wildcard characters: True
 ```
 
 ### -Force
-Overwrites existing `.msp` files in `%SystemRoot%\Installer` if a file with the same name already exists.
+Overwrites existing `.msp` or `.msi` files in `%SystemRoot%\Installer` if a file with the same name already exists.
 
 ```yaml
 Type: SwitchParameter

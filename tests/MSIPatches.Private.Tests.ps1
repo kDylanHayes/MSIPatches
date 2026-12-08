@@ -29,7 +29,7 @@ Describe 'Private Helpers' {
     }
 
     Context 'Get-RegisteredMsiPatchSet' {
-        It 'Normalizes paths to filenames and compares case-insensitively' {
+        It 'Normalizes .msp and .msi paths to filenames and compares case-insensitively by default' {
             InModuleScope 'MSIPatches' {
                 Mock Get-NativeRegisteredPatchPath {
                     return @(
@@ -42,28 +42,83 @@ Describe 'Private Helpers' {
                 Mock Get-RegistryRegisteredPatchPath {
                     return @('C:\Windows\Installer\regOnly.msp')
                 }
+                Mock Get-NativeRegisteredProductPath {
+                    return @(
+                        'C:\WINDOWS\Installer\chrome.msi'
+                        'C:\Windows\Installer\EDGE.MSI'
+                    )
+                }
+                Mock Get-RegistryRegisteredProductPath {
+                    return @('C:\Windows\Installer\acrobatRegOnly.msi')
+                }
 
                 $set = Get-RegisteredMsiPatchSet
-                $set.Count | Should -Be 3
+                $set.Count | Should -Be 6
                 $set.Contains('1a2b3c.msp') | Should -BeTrue
                 $set.Contains('1A2B3C.MSP') | Should -BeTrue
                 $set.Contains('4d5e6f.msp') | Should -BeTrue
                 $set.Contains('REGONLY.MSP') | Should -BeTrue
+                $set.Contains('CHROME.MSI') | Should -BeTrue
+                $set.Contains('edge.msi') | Should -BeTrue
+                $set.Contains('acrobatregonly.msi') | Should -BeTrue
                 $set.Contains('orphan.msp') | Should -BeFalse
+                $set.Contains('orphan.msi') | Should -BeFalse
             }
         }
 
-        It 'Passes -AppliedOnly and skips registry union when -IncludeSuperseded is set' {
+        It 'Passes -AppliedOnly and skips patch registry union while keeping product registry union when -IncludeSuperseded is set' {
             InModuleScope 'MSIPatches' {
                 Mock Get-NativeRegisteredPatchPath { return @('C:\Windows\Installer\active.msp') }
                 Mock Get-RegistryRegisteredPatchPath { return @('C:\Windows\Installer\superseded.msp') }
+                Mock Get-NativeRegisteredProductPath { return @('C:\Windows\Installer\chrome.msi') }
+                Mock Get-RegistryRegisteredProductPath { return @('C:\Windows\Installer\edgeRegOnly.msi') }
 
                 $set = Get-RegisteredMsiPatchSet -IncludeSuperseded
 
                 Should -Invoke Get-NativeRegisteredPatchPath -Times 1 -ParameterFilter { $AppliedOnly -eq $true }
                 Should -Invoke Get-RegistryRegisteredPatchPath -Times 0
+                Should -Invoke Get-NativeRegisteredProductPath -Times 1
+                Should -Invoke Get-RegistryRegisteredProductPath -Times 1
                 $set.Contains('active.msp') | Should -BeTrue
                 $set.Contains('superseded.msp') | Should -BeFalse
+                $set.Contains('chrome.msi') | Should -BeTrue
+                $set.Contains('edgeRegOnly.msi') | Should -BeTrue
+            }
+        }
+
+        It 'Queries only patch sources when -FileType Msp is specified' {
+            InModuleScope 'MSIPatches' {
+                Mock Get-NativeRegisteredPatchPath { return @('C:\Windows\Installer\patch.msp') }
+                Mock Get-RegistryRegisteredPatchPath { return @() }
+                Mock Get-NativeRegisteredProductPath { return @('C:\Windows\Installer\product.msi') }
+                Mock Get-RegistryRegisteredProductPath { return @() }
+
+                $set = Get-RegisteredMsiPatchSet -FileType Msp
+
+                Should -Invoke Get-NativeRegisteredPatchPath -Times 1
+                Should -Invoke Get-NativeRegisteredProductPath -Times 0
+                Should -Invoke Get-RegistryRegisteredProductPath -Times 0
+                $set.Contains('patch.msp') | Should -BeTrue
+                $set.Contains('product.msi') | Should -BeFalse
+            }
+        }
+
+        It 'Queries only product sources when -FileType Msi is specified' {
+            InModuleScope 'MSIPatches' {
+                Mock Get-NativeRegisteredPatchPath { return @('C:\Windows\Installer\patch.msp') }
+                Mock Get-RegistryRegisteredPatchPath { return @() }
+                Mock Get-NativeRegisteredProductPath { return @('C:\Windows\Installer\product.msi') }
+                Mock Get-RegistryRegisteredProductPath { return @('C:\Windows\Installer\regProduct.msi') }
+
+                $set = Get-RegisteredMsiPatchSet -FileType Msi
+
+                Should -Invoke Get-NativeRegisteredPatchPath -Times 0
+                Should -Invoke Get-RegistryRegisteredPatchPath -Times 0
+                Should -Invoke Get-NativeRegisteredProductPath -Times 1
+                Should -Invoke Get-RegistryRegisteredProductPath -Times 1
+                $set.Contains('product.msi') | Should -BeTrue
+                $set.Contains('regProduct.msi') | Should -BeTrue
+                $set.Contains('patch.msp') | Should -BeFalse
             }
         }
     }
